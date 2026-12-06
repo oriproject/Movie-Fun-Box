@@ -169,354 +169,119 @@ fun PlayerModal(
         }
     }
 
-    if (isFullscreenMode) {
-        BackHandler {
-            if (customFullscreenView != null) {
-                exitFullscreen()
-            } else {
-                activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-            }
+    BackHandler {
+        if (customFullscreenView != null) {
+            exitFullscreen()
+        } else if (isLandscape) {
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        } else {
+            onDismiss()
         }
+    }
 
-        var showLandscapeControls by remember { mutableStateOf(true) }
-        LaunchedEffect(showLandscapeControls) {
-            if (showLandscapeControls) {
-                delay(4000L)
-                showLandscapeControls = false
-            }
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = DarkBackground
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                // Video Player / Preview Area
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (!isLandscape) Modifier.statusBarsPadding() else Modifier)
+                        .then(if (!isLandscape) Modifier.aspectRatio(16f / 9f) else Modifier.weight(1f))
+                        .background(Color.Black),
+                    contentAlignment = Alignment.Center
                 ) {
-                    showLandscapeControls = !showLandscapeControls
-                }
-        ) {
-            if (customFullscreenView != null) {
-                AndroidView(
-                    modifier = Modifier.fillMaxSize(),
-                    factory = {
-                        (customFullscreenView?.parent as? ViewGroup)?.removeView(customFullscreenView)
-                        customFullscreenView!!
-                    }
-                )
-            } else {
-                when {
-                    activeStreamUrl != null -> {
-                        EmbeddedWebView(
-                            url = activeStreamUrl!!,
-                            modifier = Modifier.fillMaxSize(),
-                            onEnterFullscreen = { view, callback ->
-                                customFullscreenView = view
-                                customViewCallback = callback
-                            },
-                            onExitFullscreen = {
-                                exitFullscreen()
-                            }
-                        )
-                    }
-                    else -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clickable { viewModel.playMovie() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (movie.fullBackdropUrl.isNotEmpty()) {
-                                AsyncImage(
-                                    model = movie.fullBackdropUrl,
-                                    contentDescription = movie.title,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            } else if (movie.fullPosterUrl.isNotEmpty()) {
-                                AsyncImage(
-                                    model = movie.fullPosterUrl,
-                                    contentDescription = movie.title,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
+                    when {
+                        // 1. Active Streaming Embed
+                        activeStreamUrl != null -> {
+                            EmbeddedWebView(
+                                url = activeStreamUrl!!,
+                                modifier = Modifier.fillMaxSize(),
+                                onEnterFullscreen = { view, callback ->
+                                    customFullscreenView = view
+                                    customViewCallback = callback
+                                    activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                                },
+                                onExitFullscreen = {
+                                    exitFullscreen()
+                                }
+                            )
+                        }
+                        // 2. Movie Poster / Click to Play
+                        else -> {
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(Color.Black.copy(alpha = 0.55f))
-                            )
-                            Button(
-                                onClick = { viewModel.playMovie() },
-                                colors = ButtonDefaults.buttonColors(containerColor = NeonGreen)
+                                    .clickable { viewModel.playMovie() }
+                                    .testTag("player_poster_click_to_play"),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.Black)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Play Movie", color = Color.Black, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Floating Top Bar in Landscape
-            AnimatedVisibility(
-                visible = showLandscapeControls,
-                enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier.align(Alignment.TopCenter)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    Color.Black.copy(alpha = 0.85f),
-                                    Color.Transparent
-                                )
-                            )
-                        )
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.65f))
-                                .clickable {
-                                    if (customFullscreenView != null) {
-                                        exitFullscreen()
-                                    } else {
-                                        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                tint = Color.White,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Column {
-                            Text(
-                                text = movie.title,
-                                color = Color.White,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (movie.mediaType == "tv" && selectedSeason != null && selectedEpisode != null) {
-                                Text(
-                                    text = "Season $selectedSeason Episode $selectedEpisode",
-                                    color = NeonGreen,
-                                    fontSize = 12.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-
-                    // Exit Fullscreen / Switch to Portrait
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.65f))
-                            .clickable {
-                                if (customFullscreenView != null) {
-                                    exitFullscreen()
-                                } else {
-                                    activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                                if (movie.fullBackdropUrl.isNotEmpty()) {
+                                    AsyncImage(
+                                        model = movie.fullBackdropUrl,
+                                        contentDescription = movie.title,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                } else if (movie.fullPosterUrl.isNotEmpty()) {
+                                    AsyncImage(
+                                        model = movie.fullPosterUrl,
+                                        contentDescription = movie.title,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
                                 }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_fullscreen_exit),
-                            contentDescription = "Exit Fullscreen",
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
 
-            // Quick Server Switcher in Landscape Controls
-            AnimatedVisibility(
-                visible = showLandscapeControls && customFullscreenView == null,
-                enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier.align(Alignment.BottomCenter)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    Color.Transparent,
-                                    Color.Black.copy(alpha = 0.85f)
-                                )
-                            )
-                        )
-                        .padding(horizontal = 20.dp, vertical = 12.dp)
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "SERVERS:",
-                        color = TextSecondary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    servers.forEach { server ->
-                        val isSelected = server.id == selectedServer.id
-                        Surface(
-                            color = if (isSelected) NeonGreen else Color.Black.copy(alpha = 0.7f),
-                            shape = RoundedCornerShape(14.dp),
-                            border = androidx.compose.foundation.BorderStroke(
-                                1.dp,
-                                if (isSelected) NeonGreen else Color.White.copy(alpha = 0.25f)
-                            ),
-                            modifier = Modifier
-                                .clickable {
-                                    showLandscapeControls = true
-                                    viewModel.selectServer(server)
-                                }
-                        ) {
-                            Text(
-                                text = "${server.name} • ${server.tag}",
-                                color = if (isSelected) Color.Black else Color.White,
-                                fontSize = 11.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    } else {
-        BackHandler {
-            onDismiss()
-        }
-
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = DarkBackground
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                Column(
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    // Video Player / Preview Area
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .aspectRatio(16f / 9f)
-                            .background(Color.Black),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        when {
-                            // 1. Active Streaming Embed
-                            activeStreamUrl != null -> {
-                                EmbeddedWebView(
-                                    url = activeStreamUrl!!,
-                                    modifier = Modifier.fillMaxSize(),
-                                    onEnterFullscreen = { view, callback ->
-                                        customFullscreenView = view
-                                        customViewCallback = callback
-                                        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                                    },
-                                    onExitFullscreen = {
-                                        exitFullscreen()
-                                    }
-                                )
-                            }
-                            // 2. Movie Poster / Click to Play
-                            else -> {
+                                // Gradient overlay
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .clickable { viewModel.playMovie() }
-                                        .testTag("player_poster_click_to_play"),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (movie.fullBackdropUrl.isNotEmpty()) {
-                                        AsyncImage(
-                                            model = movie.fullBackdropUrl,
-                                            contentDescription = movie.title,
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier.fillMaxSize()
-                                        )
-                                    } else if (movie.fullPosterUrl.isNotEmpty()) {
-                                        AsyncImage(
-                                            model = movie.fullPosterUrl,
-                                            contentDescription = movie.title,
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier.fillMaxSize()
-                                        )
-                                    }
-
-                                    // Gradient overlay
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .background(
-                                                Brush.verticalGradient(
-                                                    listOf(
-                                                        Color.Black.copy(alpha = 0.35f),
-                                                        Color.Black.copy(alpha = 0.75f)
-                                                    )
+                                        .background(
+                                            Brush.verticalGradient(
+                                                listOf(
+                                                    Color.Black.copy(alpha = 0.35f),
+                                                    Color.Black.copy(alpha = 0.75f)
                                                 )
                                             )
-                                    )
+                                        )
+                                )
 
-                                    // Big Play Button
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(64.dp)
-                                                .clip(CircleShape)
-                                                .background(NeonGreen),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.PlayArrow,
-                                                contentDescription = "Play",
-                                                tint = Color.Black,
-                                                modifier = Modifier.size(38.dp)
-                                            )
-                                        }
-                                        Spacer(modifier = Modifier.height(10.dp))
-                                        Text(
-                                            text = if (movie.mediaType == "tv") "Click to Play Episode $selectedEpisode" else "Click to Play Movie",
-                                            color = Color.White,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 15.sp
+                                // Big Play Button
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(64.dp)
+                                            .clip(CircleShape)
+                                            .background(NeonGreen),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.PlayArrow,
+                                            contentDescription = "Play",
+                                            tint = Color.Black,
+                                            modifier = Modifier.size(38.dp)
                                         )
                                     }
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Text(
+                                        text = if (movie.mediaType == "tv") "Click to Play Episode $selectedEpisode" else "Click to Play Movie",
+                                        color = Color.White,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp
+                                    )
                                 }
                             }
                         }
                     }
+                }
 
-                    // Scrollable Content Details Section
+                // Scrollable Content Details Section (hidden in landscape)
+                if (!isLandscape) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -740,8 +505,6 @@ fun PlayerModal(
                                 }
                             }
                         }
-
-
 
                         // Telegram Link Card
                         Spacer(modifier = Modifier.height(20.dp))
