@@ -282,6 +282,20 @@ class MovieViewModel(application: Application) : AndroidViewModel(application) {
                 if (detail.mediaType == "tv") {
                     loadEpisodes(detail.id, 1)
                 }
+            }.onFailure {
+                _selectedMovie.value = MovieDetail(
+                    id = item.id,
+                    title = item.title,
+                    posterPath = item.posterPath,
+                    backdropPath = item.backdropPath,
+                    rating = item.rating,
+                    releaseDate = item.releaseDate,
+                    overview = item.overview.ifEmpty { "No storyline available." },
+                    mediaType = item.mediaType
+                )
+                if (item.mediaType == "tv") {
+                    loadEpisodes(item.id, 1)
+                }
             }
             _isDetailLoading.value = false
         }
@@ -328,11 +342,7 @@ class MovieViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun buildStreamUrl(id: Long, mediaType: String, season: Int, episode: Int): String {
-        return if (mediaType == "tv") {
-            "https://vidsrc.to/embed/tv/$id/$season/$episode"
-        } else {
-            "https://vidsrc.to/embed/movie/$id"
-        }
+        return _selectedServer.value.urlBuilder(id, mediaType, season, episode)
     }
 
     fun selectEpisode(episodeNumber: Int) {

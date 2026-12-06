@@ -37,7 +37,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -68,14 +67,13 @@ fun AdUnlockScreen(
             .fillMaxSize()
             .background(Color(0xFF0C0D10))
     ) {
-        // Blurred movie collage background as shown in screenshot
+        // Soft movie collage background
         Image(
             painter = painterResource(id = R.drawable.bg_movie_collage),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize()
-                .blur(16.dp)
+            alpha = 0.35f,
+            modifier = Modifier.fillMaxSize()
         )
 
         // Dark dimming scrim overlay matching screenshot
@@ -131,8 +129,10 @@ fun AdUnlockScreen(
                     modifier = Modifier
                         .widthIn(min = 230.dp, max = 280.dp)
                         .clickable {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(AccessManager.SMART_LINK_URL))
-                            context.startActivity(intent)
+                            try {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(AccessManager.SMART_LINK_URL))
+                                context.startActivity(intent)
+                            } catch (_: Exception) {}
                             viewModel.startAdVerification()
                         }
                         .testTag("open_ads_button")
@@ -318,8 +318,10 @@ fun AdUnlockScreen(
                 shadowElevation = 4.dp,
                 modifier = Modifier
                     .clickable {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(AccessManager.SMART_LINK_URL))
-                        context.startActivity(intent)
+                        try {
+                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(AccessManager.SMART_LINK_URL))
+                            context.startActivity(intent)
+                        } catch (_: Exception) {}
                         viewModel.startAdVerification()
                     }
                     .testTag("reload_button")

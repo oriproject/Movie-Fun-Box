@@ -121,6 +121,8 @@ fun PlayerModal(
     val selectedSeason by viewModel.selectedSeason.collectAsState()
     val selectedEpisode by viewModel.selectedEpisode.collectAsState()
     val episodes by viewModel.episodes.collectAsState()
+    val selectedServer by viewModel.selectedServer.collectAsState()
+    val servers = viewModel.servers
 
     var customFullscreenView by remember { mutableStateOf<View?>(null) }
     var customViewCallback by remember { mutableStateOf<WebChromeClient.CustomViewCallback?>(null) }
@@ -352,6 +354,62 @@ fun PlayerModal(
                     }
                 }
             }
+
+            // Quick Server Switcher in Landscape Controls
+            AnimatedVisibility(
+                visible = showLandscapeControls && customFullscreenView == null,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.align(Alignment.BottomCenter)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    Color.Black.copy(alpha = 0.85f)
+                                )
+                            )
+                        )
+                        .padding(horizontal = 20.dp, vertical = 12.dp)
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "SERVERS:",
+                        color = TextSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    servers.forEach { server ->
+                        val isSelected = server.id == selectedServer.id
+                        Surface(
+                            color = if (isSelected) NeonGreen else Color.Black.copy(alpha = 0.7f),
+                            shape = RoundedCornerShape(14.dp),
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                if (isSelected) NeonGreen else Color.White.copy(alpha = 0.25f)
+                            ),
+                            modifier = Modifier
+                                .clickable {
+                                    showLandscapeControls = true
+                                    viewModel.selectServer(server)
+                                }
+                        ) {
+                            Text(
+                                text = "${server.name} • ${server.tag}",
+                                color = if (isSelected) Color.Black else Color.White,
+                                fontSize = 11.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+                }
+            }
         }
     } else {
         BackHandler {
@@ -364,9 +422,7 @@ fun PlayerModal(
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
+                    modifier = Modifier.fillMaxSize()
                 ) {
                     // Video Player / Preview Area
                     Box(
@@ -482,8 +538,14 @@ fun PlayerModal(
                         }
                     }
 
-                    // Content Details Section
-                    Column(modifier = Modifier.padding(16.dp)) {
+                    // Scrollable Content Details Section
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp)
+                    ) {
                         // Title and Badges
                         Text(
                             text = movie.title,
@@ -578,6 +640,14 @@ fun PlayerModal(
                                 )
                             }
                         }
+
+                        // Server Selection Row
+                        Spacer(modifier = Modifier.height(16.dp))
+                        ServerSelectionRow(
+                            servers = servers,
+                            selectedServer = selectedServer,
+                            onSelectServer = { viewModel.selectServer(it) }
+                        )
 
                         // TV Series Season & Episode Selector
                         if (movie.mediaType == "tv") {
@@ -725,8 +795,10 @@ fun PlayerModal(
                                 }
                                 Button(
                                     onClick = {
-                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(AccessManager.TELEGRAM_URL))
-                                        context.startActivity(intent)
+                                        try {
+                                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(AccessManager.TELEGRAM_URL))
+                                            context.startActivity(intent)
+                                        } catch (_: Exception) {}
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = AccentBlue),
                                     shape = RoundedCornerShape(20.dp),
@@ -795,7 +867,68 @@ fun PlayerModal(
     }
 }
 
-@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun ServerSelectionRow(
+    servers: List<StreamServer>,
+    selectedServer: StreamServer,
+    onSelectServer: (StreamServer) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = "SELECT SERVER (IF NOT PLAYING OR BUFFERING)",
+            color = TextSecondary,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.8.sp
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            servers.forEach { server ->
+                val isSelected = server.id == selectedServer.id
+                Surface(
+                    color = if (isSelected) NeonGreen else DarkCard,
+                    shape = RoundedCornerShape(16.dp),
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        if (isSelected) NeonGreen else DarkBorder
+                    ),
+                    modifier = Modifier
+                        .clickable { onSelectServer(server) }
+                        .testTag("server_chip_${server.id}")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = server.name,
+                            color = if (isSelected) Color.Black else TextPrimary,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            fontSize = 12.sp
+                        )
+                        if (server.tag.isNotEmpty()) {
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "• ${server.tag}",
+                                color = if (isSelected) Color.Black.copy(alpha = 0.8f) else AccentYellow,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled", "WebViewClientOnReceivedSslError")
 @Composable
 fun EmbeddedWebView(
     url: String,
@@ -804,12 +937,42 @@ fun EmbeddedWebView(
     onExitFullscreen: (() -> Unit)? = null
 ) {
     var isPageLoading by remember(url) { mutableStateOf(true) }
+    var loadFailed by remember(url) { mutableStateOf(false) }
+    var reloadNonce by remember(url) { mutableStateOf(0) }
     val initialHost = remember(url) {
         try {
             Uri.parse(url).host?.lowercase().orEmpty()
         } catch (e: Exception) {
             ""
         }
+    }
+
+    // Safety timeout so the loading spinner never stays stuck over an interactive player
+    LaunchedEffect(url, reloadNonce) {
+        isPageLoading = true
+        loadFailed = false
+        delay(4500L)
+        isPageLoading = false
+    }
+
+    val adHostKeywords = remember {
+        listOf(
+            "popads", "popunder", "smartlink", "histats", "propellerads", "propu.sh",
+            "clickadu", "monetag", "adsterra", "highperformanceformat", "effectivegatecpm",
+            "hilltopads", "exoclick", "doubleclick.net", "googlesyndication", "googleadservices",
+            "trafficjunky", "bet365", "1xbet", "parimatch", "adnxs", "adskeeper",
+            "taboola", "outbrain", "acscdn.com", "createlouisville.org", "tagivi.com",
+            "yandex.ru/watch", "mc.yandex.ru", "profitablecpmratenetwork"
+        )
+    }
+
+    val allowedPlayerHosts = remember {
+        listOf(
+            "vidlink", "vidfast", "vidsrc", "vidprime", "autoembed", "2embed",
+            "vidmario", "111movies", "stellarconductornexus", "cloudflare",
+            "handletteringpractice", "vidapi", "megacloud", "rabbitstream",
+            "filemoon", "vidplay", "streamtape", "dood"
+        )
     }
 
     Box(
@@ -826,7 +989,13 @@ fun EmbeddedWebView(
                         ViewGroup.LayoutParams.MATCH_PARENT
                     )
                     setBackgroundColor(android.graphics.Color.BLACK)
-                    setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
+
+                    // Enable cookies & 3rd-party cookies so cross-domain embeds & Turnstile work
+                    try {
+                        val cookieManager = android.webkit.CookieManager.getInstance()
+                        cookieManager.setAcceptCookie(true)
+                        cookieManager.setAcceptThirdPartyCookies(this, true)
+                    } catch (_: Exception) {}
 
                     settings.apply {
                         javaScriptEnabled = true
@@ -837,10 +1006,21 @@ fun EmbeddedWebView(
                         mediaPlaybackRequiresUserGesture = false
                         loadWithOverviewMode = true
                         useWideViewPort = true
+                        setSupportZoom(false)
+                        builtInZoomControls = false
+                        displayZoomControls = false
                         javaScriptCanOpenWindowsAutomatically = false
                         setSupportMultipleWindows(false)
                         mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                        userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36"
+
+                        // Keep the real WebView Chrome version (matches Sec-CH-UA), just strip "; wv"
+                        val baseUa = userAgentString.orEmpty()
+                        if (baseUa.isNotBlank()) {
+                            userAgentString = baseUa
+                                .replace("; wv)", ")")
+                                .replace("; wv;", ";")
+                                .replace("Version/4.0 ", "")
+                        }
                     }
 
                     val injectAntiAdJs = { view: WebView? ->
@@ -861,7 +1041,7 @@ fun EmbeddedWebView(
                                     if (!style) {
                                         style = document.createElement('style');
                                         style.id = 'fit-player-style';
-                                        style.innerHTML = 'html, body { width: 100% !important; height: 100% !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; background: #000 !important; } iframe, video, #player, .player { width: 100% !important; height: 100% !important; border: 0 !important; }';
+                                        style.innerHTML = 'html, body { margin: 0 !important; padding: 0 !important; background: #000 !important; }';
                                         if (document.head) {
                                             document.head.appendChild(style);
                                         } else if (document.documentElement) {
@@ -888,6 +1068,18 @@ fun EmbeddedWebView(
                             isPageLoading = false
                         }
 
+                        override fun onReceivedError(
+                            view: WebView?,
+                            request: android.webkit.WebResourceRequest?,
+                            error: android.webkit.WebResourceError?
+                        ) {
+                            super.onReceivedError(view, request, error)
+                            if (request?.isForMainFrame == true) {
+                                isPageLoading = false
+                                loadFailed = true
+                            }
+                        }
+
                         override fun onReceivedSslError(
                             view: WebView?,
                             handler: android.webkit.SslErrorHandler?,
@@ -901,18 +1093,13 @@ fun EmbeddedWebView(
                             request: android.webkit.WebResourceRequest?
                         ): android.webkit.WebResourceResponse? {
                             val reqUrl = request?.url?.toString()?.lowercase() ?: return null
-                            val blockedKeywords = listOf(
-                                "popads", "popunder", "smartlink", "histats", "propeller",
-                                "clickadu", "monetag", "adsterra", "hilltopads", "exoclick",
-                                "doubleclick", "googlesyndication", "adservice", "adsystem",
-                                "trafficjunky", "syndication", "bet365", "1xbet", "parimatch",
-                                "onclick", "banner", "tracking", "adnxs", "ad-delivery",
-                                "adrun", "adskeeper", "yandex.ru", "adcolony", "inmobi", "taboola", "outbrain"
-                            )
-                            if (blockedKeywords.any { reqUrl.contains(it) }) {
+                            if (adHostKeywords.any { reqUrl.contains(it) }) {
                                 return android.webkit.WebResourceResponse(
                                     "text/plain",
                                     "UTF-8",
+                                    200,
+                                    "OK",
+                                    mapOf("Access-Control-Allow-Origin" to "*"),
                                     java.io.ByteArrayInputStream(ByteArray(0))
                                 )
                             }
@@ -932,23 +1119,41 @@ fun EmbeddedWebView(
                                 return true
                             }
 
-                            // Strictly allow only the authorized stream provider domain
-                            if (reqHost.isNotEmpty() && (
-                                reqHost == initialHost ||
-                                reqHost.endsWith(".$initialHost") ||
-                                reqHost.contains("vidsrc") ||
-                                reqHost.contains("2embed") ||
-                                reqHost.contains("multiembed")
-                            )) {
+                            // Block known ad/gambling redirect domains in all frames
+                            if (adHostKeywords.any { reqHost.contains(it) }) {
+                                return true
+                            }
+
+                            // Allow legitimate subframe (iframe) player & verification navigations
+                            if (request?.isForMainFrame == false) {
                                 return false
                             }
 
-                            // BLOCK ALL external ad sites, YouTube, smartlinks, and redirect hijackers
+                            // Allow main-frame navigation within authorized player domains
+                            if (reqHost.isNotEmpty() && (
+                                    (initialHost.isNotEmpty() && (reqHost == initialHost || reqHost.endsWith(".$initialHost"))) ||
+                                    allowedPlayerHosts.any { reqHost.contains(it) }
+                                )
+                            ) {
+                                return false
+                            }
+
+                            // Block unexpected external ad redirects
                             return true
                         }
                     }
 
                     webChromeClient = object : WebChromeClient() {
+                        override fun onPermissionRequest(request: android.webkit.PermissionRequest?) {
+                            val req = request ?: return
+                            val protectedMedia = android.webkit.PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID
+                            if (req.resources.contains(protectedMedia)) {
+                                req.grant(arrayOf(protectedMedia))
+                            } else {
+                                req.deny()
+                            }
+                        }
+
                         override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
                             if (view != null && callback != null) {
                                 onEnterFullscreen?.invoke(view, callback)
@@ -961,27 +1166,38 @@ fun EmbeddedWebView(
 
                         override fun onProgressChanged(view: WebView?, newProgress: Int) {
                             super.onProgressChanged(view, newProgress)
-                            if (newProgress >= 70) {
+                            if (newProgress >= 65) {
                                 isPageLoading = false
                             }
                         }
                     }
 
+                    tag = url to reloadNonce
                     loadUrl(url)
                 }
             },
             update = { webView ->
-                if (webView.url != url) {
+                val targetTag = url to reloadNonce
+                if (webView.tag != targetTag) {
+                    webView.tag = targetTag
                     isPageLoading = true
+                    loadFailed = false
                     webView.setBackgroundColor(android.graphics.Color.BLACK)
                     webView.loadUrl(url)
                 }
+            },
+            onRelease = { webView ->
+                try {
+                    webView.stopLoading()
+                    webView.loadUrl("about:blank")
+                    webView.destroy()
+                } catch (_: Exception) {}
             }
         )
 
-        // Sleek dark buffering overlay to completely eliminate any white screen flash
+        // Sleek dark buffering overlay while initial document loads
         AnimatedVisibility(
-            visible = isPageLoading,
+            visible = isPageLoading && !loadFailed,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.fillMaxSize()
@@ -1000,11 +1216,47 @@ fun EmbeddedWebView(
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "Buffering Stream...",
+                        text = "Loading Video Stream...",
                         color = TextSecondary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
                     )
+                }
+            }
+        }
+
+        // Error overlay with Retry button if server fails to load
+        if (loadFailed) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.92f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(16.dp)
+                ) {
+                    Text(
+                        text = "Stream failed to connect",
+                        color = TextPrimary,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Tap Retry or choose another Server below",
+                        color = TextSecondary,
+                        fontSize = 12.sp
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(
+                        onClick = { reloadNonce++ },
+                        colors = ButtonDefaults.buttonColors(containerColor = NeonGreen),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("Retry Stream", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
                 }
             }
         }

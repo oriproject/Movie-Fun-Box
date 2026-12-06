@@ -156,38 +156,18 @@ object ServerData {
             tag = "Fast",
             icon = "🚀",
             urlBuilder = { id, type, s, e ->
-                if (type == "tv") "https://vidsrc.to/embed/tv/$id/$s/$e"
-                else "https://vidsrc.to/embed/movie/$id"
+                if (type == "tv") "https://vidlink.pro/tv/$id/$s/$e"
+                else "https://vidlink.pro/movie/$id"
             }
         ),
         StreamServer(
             id = 2,
             name = "Server 2",
-            tag = "Auto",
+            tag = "HD",
             icon = "⚡",
             urlBuilder = { id, type, s, e ->
-                if (type == "tv") "https://vidsrc.me/embed/tv?tmdb=$id&season=$s&episode=$e"
-                else "https://vidsrc.me/embed/movie?tmdb=$id"
-            }
-        ),
-        StreamServer(
-            id = 3,
-            name = "Server 3",
-            tag = "HD",
-            icon = "🎬",
-            urlBuilder = { id, type, s, e ->
-                if (type == "tv") "https://multiembed.mov/directstream.php?video_id=$id&tmdb=1&s=$s&e=$e"
-                else "https://multiembed.mov/directstream.php?video_id=$id&tmdb=1"
-            }
-        ),
-        StreamServer(
-            id = 4,
-            name = "Server 4",
-            tag = "Backup",
-            icon = "🛡️",
-            urlBuilder = { id, type, s, e ->
-                if (type == "tv") "https://2embed.org/embed/tv/$id/$s/$e"
-                else "https://2embed.org/embed/movie/$id"
+                if (type == "tv") "https://vidfast.pro/tv/$id/$s/$e"
+                else "https://vidfast.pro/movie/$id"
             }
         )
     )

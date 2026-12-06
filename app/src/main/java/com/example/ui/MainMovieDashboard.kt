@@ -118,8 +118,10 @@ fun MainMovieDashboard(
                     }
                 },
                 onTelegramClick = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(AccessManager.TELEGRAM_URL))
-                    context.startActivity(intent)
+                    try {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(AccessManager.TELEGRAM_URL))
+                        context.startActivity(intent)
+                    } catch (_: Exception) {}
                 }
             )
 
