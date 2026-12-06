@@ -190,27 +190,51 @@ fun PlayerModal(
                 // Video Player / Preview Area
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .then(if (!isLandscape) Modifier.statusBarsPadding() else Modifier)
-                        .then(if (!isLandscape) Modifier.aspectRatio(16f / 9f) else Modifier.weight(1f))
+                        .then(if (isLandscape) Modifier.fillMaxSize() else Modifier.fillMaxWidth().statusBarsPadding().aspectRatio(16f / 9f))
                         .background(Color.Black),
                     contentAlignment = Alignment.Center
                 ) {
                     when {
                         // 1. Active Streaming Embed
                         activeStreamUrl != null -> {
-                            EmbeddedWebView(
-                                url = activeStreamUrl!!,
-                                modifier = Modifier.fillMaxSize(),
-                                onEnterFullscreen = { view, callback ->
-                                    customFullscreenView = view
-                                    customViewCallback = callback
-                                    activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                                },
-                                onExitFullscreen = {
-                                    exitFullscreen()
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                EmbeddedWebView(
+                                    url = activeStreamUrl!!,
+                                    modifier = Modifier.fillMaxSize(),
+                                    onEnterFullscreen = { view, callback ->
+                                        customFullscreenView = view
+                                        customViewCallback = callback
+                                        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                                    },
+                                    onExitFullscreen = {
+                                        exitFullscreen()
+                                    }
+                                )
+
+                                // Compact fullscreen button on bottom-right corner for portrait mode
+                                if (!isLandscape) {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.BottomEnd)
+                                            .padding(10.dp)
+                                            .size(30.dp)
+                                            .clip(CircleShape)
+                                            .background(Color.Black.copy(alpha = 0.65f))
+                                            .clickable {
+                                                activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                                            }
+                                            .testTag("fullscreen_player_button_bottom_right"),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_fullscreen),
+                                            contentDescription = "Fullscreen",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
                                 }
-                            )
+                            }
                         }
                         // 2. Movie Poster / Click to Play
                         else -> {

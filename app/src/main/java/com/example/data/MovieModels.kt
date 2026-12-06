@@ -166,8 +166,8 @@ object ServerData {
             tag = "Multi • 4K",
             icon = "⚡",
             urlBuilder = { id, type, s, e ->
-                if (type == "tv") "https://vidrock.net/tv/$id/$s/$e"
-                else "https://vidrock.net/movie/$id"
+                if (type == "tv") "https://vidsrc.to/embed/tv/$id/$s/$e"
+                else "https://vidsrc.to/embed/movie/$id"
             }
         )
     )
