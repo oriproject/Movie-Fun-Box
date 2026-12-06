@@ -43,7 +43,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Star
@@ -448,27 +447,6 @@ fun PlayerModal(
                                         exitFullscreen()
                                     }
                                 )
-
-                                // Fullscreen button on player overlay
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .padding(8.dp)
-                                        .size(34.dp)
-                                        .clip(CircleShape)
-                                        .background(Color.Black.copy(alpha = 0.70f))
-                                        .clickable {
-                                            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_fullscreen),
-                                        contentDescription = "Fullscreen",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
                             }
                             // 2. Movie Poster / Click to Play
                             else -> {
@@ -841,27 +819,6 @@ fun PlayerModal(
                         Spacer(modifier = Modifier.height(30.dp))
                     }
                 }
-
-                // Top Floating Close Button (Made smaller and compact)
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .statusBarsPadding()
-                        .padding(12.dp)
-                        .size(30.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.65f))
-                        .clickable(onClick = onDismiss)
-                        .testTag("close_player_modal"),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Close",
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
             }
         }
     }
@@ -925,6 +882,12 @@ private fun ServerSelectionRow(
                 }
             }
         }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = "Tip: Tap the Settings (⚙️) icon inside the player to choose HD / 1080p / 720p quality.",
+            color = TextSecondary,
+            fontSize = 11.sp
+        )
     }
 }
 
@@ -962,16 +925,19 @@ fun EmbeddedWebView(
             "hilltopads", "exoclick", "doubleclick.net", "googlesyndication", "googleadservices",
             "trafficjunky", "bet365", "1xbet", "parimatch", "adnxs", "adskeeper",
             "taboola", "outbrain", "acscdn.com", "createlouisville.org", "tagivi.com",
-            "yandex.ru/watch", "mc.yandex.ru", "profitablecpmratenetwork"
+            "yandex.ru/watch", "mc.yandex.ru", "profitablecpmratenetwork",
+            "hai8g.com", "chiripaethenes.com", "money-9.workers.dev", "tiny-frog-85f0",
+            "profiton", "umami.vidfast.vc", "/lib/aclib.js", "aclib",
+            "sbx-2dl.pages.dev", "vidvault.to", "filmcave", "hoofoot.ru"
         )
     }
 
     val allowedPlayerHosts = remember {
         listOf(
-            "vidlink", "vidfast", "vidsrc", "vidprime", "autoembed", "2embed",
-            "vidmario", "111movies", "stellarconductornexus", "cloudflare",
-            "handletteringpractice", "vidapi", "megacloud", "rabbitstream",
-            "filemoon", "vidplay", "streamtape", "dood"
+            "vidnest", "vidrock", "vidlink", "vidsrc", "cloudflare",
+            "megacloud", "rabbitstream", "filemoon", "vidplay", "streamtape",
+            "animanga", "streamflixserver", "earn-", "ngcloud", "planetaryodyssey",
+            "hscow", "fcxmb", "vdrk", "wyzie", "goodstream"
         )
     }
 
@@ -1094,8 +1060,9 @@ fun EmbeddedWebView(
                         ): android.webkit.WebResourceResponse? {
                             val reqUrl = request?.url?.toString()?.lowercase() ?: return null
                             if (adHostKeywords.any { reqUrl.contains(it) }) {
+                                val mime = if (reqUrl.contains(".js")) "application/javascript" else "text/plain"
                                 return android.webkit.WebResourceResponse(
-                                    "text/plain",
+                                    mime,
                                     "UTF-8",
                                     200,
                                     "OK",

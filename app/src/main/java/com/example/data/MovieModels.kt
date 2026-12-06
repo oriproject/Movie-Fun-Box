@@ -153,21 +153,21 @@ object ServerData {
         StreamServer(
             id = 1,
             name = "Server 1",
-            tag = "Fast",
-            icon = "🚀",
+            tag = "HD • 1080p",
+            icon = "🎬",
             urlBuilder = { id, type, s, e ->
-                if (type == "tv") "https://vidlink.pro/tv/$id/$s/$e"
-                else "https://vidlink.pro/movie/$id"
+                if (type == "tv") "https://vidnest.fun/tv/$id/$s/$e?server=beta"
+                else "https://vidnest.fun/movie/$id?server=beta"
             }
         ),
         StreamServer(
             id = 2,
             name = "Server 2",
-            tag = "HD",
+            tag = "Multi • 4K",
             icon = "⚡",
             urlBuilder = { id, type, s, e ->
-                if (type == "tv") "https://vidfast.pro/tv/$id/$s/$e"
-                else "https://vidfast.pro/movie/$id"
+                if (type == "tv") "https://vidrock.net/tv/$id/$s/$e"
+                else "https://vidrock.net/movie/$id"
             }
         )
     )

@@ -188,7 +188,7 @@ fun AdUnlockScreen(
                                 modifier = Modifier.padding(end = 6.dp)
                             )
                             Text(
-                                text = "বিজ্ঞাপন সম্পূর্ণ দেখা হয়নি!",
+                                text = "Ad not fully watched!",
                                 color = Color(0xFFFF5252),
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold
@@ -196,7 +196,7 @@ fun AdUnlockScreen(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "আপনি ২০ সেকেন্ড সম্পূর্ণ হওয়ার আগেই ফিরে এসেছেন (আরও ${earlyRemaining}s বাকি ছিল)। পুনরায় বিজ্ঞাপনটি দেখতে নিচের 'Reload' বাটনে ক্লিক করুন।",
+                            text = "You returned before the 20 seconds completed (${earlyRemaining}s remaining). Please tap 'Reload' below and view the ad for the full 20 seconds.",
                             color = Color.White.copy(alpha = 0.9f),
                             fontSize = 13.sp,
                             textAlign = TextAlign.Center,
