@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="firebase_database_url">https://movie-fun-box-default-rtdb.firebaseio.com</string>
-    <string name="project_id">movie-fun-box</string>
-    <string name="google_app_id">1:1065286699951:web:8355cd50973723001abd5a</string>
-</resources>
