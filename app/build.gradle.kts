@@ -103,6 +103,8 @@ dependencies {
   implementation(libs.firebase.ai)
   // Uncomment to use Firestore:
   // implementation(libs.firebase.firestore)
+  implementation("com.google.firebase:firebase-analytics")
+  implementation("com.google.firebase:firebase-database")
 
   // Uncomment ALL FOUR of the following dependencies together to use Firebase Auth and Google
   // Sign-In via Credential Manager:
