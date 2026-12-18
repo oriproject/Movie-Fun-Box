@@ -2,6 +2,7 @@ package com.example
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -16,7 +17,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.example.data.AccessManager
 import com.example.ui.AdUnlockScreen
+import com.example.ui.ForceUpdateDialog
 import com.example.ui.MainMovieDashboard
 import com.example.ui.MovieViewModel
 import com.example.ui.theme.MyApplicationTheme
@@ -26,6 +29,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AccessManager.initFirebaseListener(this)
+
         enableEdgeToEdge()
         setContent {
             MyApplicationTheme {
@@ -35,6 +40,7 @@ class MainActivity : ComponentActivity() {
                         .background(Color.Black)
                 ) {
                     val isUnlocked by viewModel.isUnlocked.collectAsState()
+                    val appUpdateConfig by viewModel.appUpdateConfig.collectAsState()
 
                     AnimatedContent(
                         targetState = isUnlocked,
@@ -53,6 +59,11 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
+                    }
+
+                    if (appUpdateConfig.isUpdateRequired) {
+                        BackHandler(enabled = true) { }
+                        ForceUpdateDialog(updateConfig = appUpdateConfig)
                     }
                 }
             }

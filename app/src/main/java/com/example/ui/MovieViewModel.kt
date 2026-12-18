@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AccessManager
+import com.example.data.AppUpdateConfig
 import com.example.data.CategoriesData
 import com.example.data.Category
 import com.example.data.MovieDetail
@@ -25,6 +26,9 @@ class MovieViewModel(application: Application) : AndroidViewModel(application) {
 
     // Per-Session Access state
     val isUnlocked: StateFlow<Boolean> = accessManager.isUnlocked
+
+    // Firebase Mandatory Update Notice state
+    val appUpdateConfig: StateFlow<AppUpdateConfig> = AccessManager.appUpdateConfig
 
     // Flag to track if user exited the app while unlocked
     private var hasExitedWhileUnlocked: Boolean = false
@@ -150,6 +154,11 @@ class MovieViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun handleAppResume() {
+        // Re-check Firebase update & smart link settings whenever returning to the app
+        viewModelScope.launch {
+            AccessManager.refreshRemoteSettings(getApplication())
+        }
+
         // If user previously exited the app while unlocked, require watching ad again
         if (hasExitedWhileUnlocked) {
             hasExitedWhileUnlocked = false

@@ -17,8 +17,8 @@ android {
     applicationId = "com.aistudio.moviefunbox.mfbox"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = 2
+    versionName = "1.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -103,7 +103,7 @@ dependencies {
   implementation(libs.firebase.ai)
   // Uncomment to use Firestore:
   // implementation(libs.firebase.firestore)
-  implementation("com.google.firebase:firebase-analytics")
+  // implementation("com.google.firebase:firebase-analytics")
   implementation("com.google.firebase:firebase-database")
 
   // Uncomment ALL FOUR of the following dependencies together to use Firebase Auth and Google

@@ -1,3 +1,12 @@
 <resources>
     <string name="app_name">Moviefun Box</string>
+    <string name="update_notice_badge">NOTICE BOARD</string>
+    <string name="update_notice_default_title">Update Required</string>
+    <string name="update_notice_default_message">A new version of Moviefun Box is now available with important improvements. Please tap Update below to join our Telegram group and download the latest version.</string>
+    <string name="update_notice_current_version">Current: v%1$s</string>
+    <string name="update_notice_new_version">Latest Version Ready</string>
+    <string name="update_notice_button">Update</string>
+    <string name="update_notice_button_subtitle">Open Telegram &amp; Download Latest APK</string>
+    <string name="update_notice_mandatory_note">This update is mandatory. You must update the app to continue watching.</string>
+    <string name="update_notice_open_error">Unable to open update link. Please install Telegram or a web browser.</string>
 </resources>

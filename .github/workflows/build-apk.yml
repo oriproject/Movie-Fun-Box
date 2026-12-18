@@ -52,10 +52,13 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Create temporary debug keystore
+      - name: Prepare debug keystore
         run: |
           if [ -f "./debug.keystore" ]; then
             echo "debug.keystore already exists. Skipping generation."
+          elif [ -f "./debug.keystore.base64" ]; then
+            echo "Restoring persistent debug.keystore from debug.keystore.base64..."
+            base64 -d ./debug.keystore.base64 > ./debug.keystore
           else
             echo "Generating temporary debug keystore..."
             keytool -genkey -v \
@@ -70,10 +73,10 @@ jobs:
           fi
 
           if [ ! -f "./debug.keystore" ]; then
-            echo "ERROR: Failed to create ./debug.keystore"
+            echo "ERROR: Failed to prepare ./debug.keystore"
             exit 1
           fi
-          echo "Temporary debug keystore verified successfully."
+          echo "Debug keystore verified successfully."
 
       - name: Build debug APK
         run: gradle :app:assembleDebug --stacktrace --no-daemon
@@ -107,7 +110,7 @@ jobs:
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug-apk
+          name: Movie-Fun-Box-app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
@@ -123,11 +126,7 @@ jobs:
           ASSET_DIR="${{ runner.temp }}/release_asset"
           mkdir -p "$ASSET_DIR"
 
-          RAW_REPO="${{ github.repository }}"
-          REPO_NAME="${RAW_REPO##*/}"
-          SANITIZED_NAME=$(echo "$REPO_NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-zA-Z0-9._-]/-/g' | sed 's/--*/-/g' | sed 's/^-//;s/-$//')
-
-          ASSET_FILENAME="${SANITIZED_NAME}-debug-build-${{ github.run_number }}.apk"
+          ASSET_FILENAME="Movie-Fun-Box-app-debug-build-${{ github.run_number }}.apk"
           DEST_APK="$ASSET_DIR/$ASSET_FILENAME"
 
           cp "$SRC_APK" "$DEST_APK"
@@ -209,7 +208,7 @@ jobs:
               echo "- **Release Tag**: \`$RELEASE_TAG\`"
               echo "- **Direct Release Page**: [View Release]($RELEASE_URL)"
               echo "- **Download APK**: Download \`$ASSET_NAME\` directly under the **Assets** section of the release page."
-              echo "- **Actions Artifact Backup**: The artifact \`app-debug-apk\` is also preserved in this workflow run as a backup."
+              echo "- **Actions Artifact Backup**: The artifact \`Movie-Fun-Box-app-debug\` is also preserved in this workflow run as a backup."
             } >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::warning::GitHub Release publishing failed or encountered an error. However, the APK build completed and the Actions artifact remains available."
@@ -217,7 +216,7 @@ jobs:
               echo "### ⚠️ Debug APK Built - Release Step Warning"
               echo ""
               echo "- **Build Status**: APK build and verification succeeded."
-              echo "- **Actions Artifact**: The APK is available as the workflow artifact named **\`app-debug-apk\`**."
+              echo "- **Actions Artifact**: The APK is available as the workflow artifact named **\`Movie-Fun-Box-app-debug\`**."
               echo "- **Release Publishing**: Release creation could not be completed, but your APK artifact is preserved safely."
             } >> "$GITHUB_STEP_SUMMARY"
           fi

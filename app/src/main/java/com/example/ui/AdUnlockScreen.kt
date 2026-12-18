@@ -33,8 +33,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -49,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.AccessManager
+import kotlinx.coroutines.launch
 
 @Composable
 fun AdUnlockScreen(
@@ -56,11 +59,33 @@ fun AdUnlockScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val isVerifying by viewModel.isAdVerificationActive.collectAsState()
     val countdown by viewModel.adVerificationCountdown.collectAsState()
     val hasAttemptedClick by viewModel.hasAttemptedAdClick.collectAsState()
     val isReturnedEarly by viewModel.isReturnedEarly.collectAsState()
     val earlyRemaining by viewModel.earlyReturnRemaining.collectAsState()
+    val dynamicSmartLink by AccessManager.dynamicSmartLink.collectAsState()
+
+    LaunchedEffect(Unit) {
+        AccessManager.initFirebaseListener(context)
+        AccessManager.fetchSmartLinkDirect(context)
+    }
+
+    val openFirebaseSmartLink: () -> Unit = {
+        scope.launch {
+            val targetUrl = dynamicSmartLink.ifBlank {
+                AccessManager.fetchSmartLinkDirect(context)
+            }
+            if (targetUrl.isNotBlank()) {
+                try {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl))
+                    context.startActivity(intent)
+                } catch (_: Exception) {}
+                viewModel.startAdVerification()
+            }
+        }
+    }
 
     Box(
         modifier = modifier
@@ -129,11 +154,7 @@ fun AdUnlockScreen(
                     modifier = Modifier
                         .widthIn(min = 230.dp, max = 280.dp)
                         .clickable {
-                            try {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(AccessManager.SMART_LINK_URL))
-                                context.startActivity(intent)
-                            } catch (_: Exception) {}
-                            viewModel.startAdVerification()
+                            openFirebaseSmartLink()
                         }
                         .testTag("open_ads_button")
                 ) {
@@ -318,11 +339,7 @@ fun AdUnlockScreen(
                 shadowElevation = 4.dp,
                 modifier = Modifier
                     .clickable {
-                        try {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(AccessManager.SMART_LINK_URL))
-                            context.startActivity(intent)
-                        } catch (_: Exception) {}
-                        viewModel.startAdVerification()
+                        openFirebaseSmartLink()
                     }
                     .testTag("reload_button")
             ) {
